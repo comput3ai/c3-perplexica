@@ -21,6 +21,7 @@ import {
   getCustomOpenaiModelName,
 } from '@/lib/config';
 import { searchHandlers } from '@/lib/search';
+import { extractApiKey } from '@/lib/utils/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -195,6 +196,9 @@ export const POST = async (req: Request) => {
       );
     }
 
+    // Extract API key from request headers
+    const apiKey = extractApiKey(req);
+
     const [chatModelProviders, embeddingModelProviders] = await Promise.all([
       getAvailableChatModelProviders(),
       getAvailableEmbeddingModelProviders(),
@@ -222,8 +226,12 @@ export const POST = async (req: Request) => {
     let embedding = embeddingModel.model;
 
     if (body.chatModel?.provider === 'custom_openai') {
+      if (!apiKey) {
+        console.log('Warning: No API key provided (checked Authorization and X-C3-API-KEY headers) - sending empty API key to backend');
+      }
+
       llm = new ChatOpenAI({
-        apiKey: getCustomOpenaiApiKey(),
+        apiKey: apiKey || '',  // Use API key or empty string - let backend handle authorization
         modelName: getCustomOpenaiModelName(),
         temperature: 0.7,
         configuration: {

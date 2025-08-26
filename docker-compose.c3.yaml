@@ -1,0 +1,38 @@
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    ports:
+      - 4000:8080
+    networks:
+      - perplexica-network
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.c3
+    environment:
+      - SEARXNG_API_URL=http://searxng:8080
+      - DATA_DIR=/home/perplexica
+      # Custom OpenAI configuration
+      - CUSTOM_OPENAI_API_KEY=c3_api_01wNx5ayDLos7DhQDqAHyrtx
+      - CUSTOM_OPENAI_API_URL=https://api.comput3.ai/v1
+      - CUSTOM_OPENAI_MODEL_NAME=kimi-k2
+    ports:
+      - 3000:3000
+    networks:
+      - perplexica-network
+    volumes:
+      - backend-dbstore:/home/perplexica/data
+      - uploads:/home/perplexica/uploads
+      # No config.toml mount needed - generated from env vars
+    restart: unless-stopped
+
+networks:
+  perplexica-network:
+
+volumes:
+  backend-dbstore:
+  uploads:

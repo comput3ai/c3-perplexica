@@ -13,6 +13,7 @@ import {
   getCustomOpenaiModelName,
 } from '@/lib/config';
 import { searchHandlers } from '@/lib/search';
+import { extractApiKey } from '@/lib/utils/auth';
 
 interface chatModel {
   provider: string;
@@ -48,6 +49,9 @@ export const POST = async (req: Request) => {
       );
     }
 
+    // Extract API key from request headers
+    const apiKey = extractApiKey(req);
+
     body.history = body.history || [];
     body.optimizationMode = body.optimizationMode || 'balanced';
     body.stream = body.stream || false;
@@ -79,9 +83,13 @@ export const POST = async (req: Request) => {
     let embeddings: Embeddings | undefined;
 
     if (body.chatModel?.provider === 'custom_openai') {
+      if (!apiKey) {
+        console.log('Warning: No API key provided (checked Authorization and X-C3-API-KEY headers) - sending empty API key to backend');
+      }
+
       llm = new ChatOpenAI({
         modelName: body.chatModel?.name || getCustomOpenaiModelName(),
-        apiKey: body.chatModel?.customOpenAIKey || getCustomOpenaiApiKey(),
+        apiKey: apiKey || '',  // Use API key or empty string - let backend handle authorization
         temperature: 0.7,
         configuration: {
           baseURL:
